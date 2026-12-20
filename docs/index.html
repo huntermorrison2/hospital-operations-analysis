@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hospital Patient &amp; Operations Analytics | Riverbend Community Hospital (synthetic)</title>
+<link rel="stylesheet" href="viz.css">
+<style>
+  header.dash > div:first-child { max-width: 600px; }
+  .card .note { font-size: 12.5px; color: var(--text-secondary); margin: 8px 0 4px; }
+  #c-mix-table table.data { margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="dash">
+    <div>
+      <div class="eyebrow">Portfolio project · Hunter Morrison</div>
+      <h1>Hospital Patient &amp; Operations Analytics</h1>
+      <p>Riverbend Community Hospital (fictional), Jan 2025 - Nov 2026: where are outpatient slots lost to no-shows and
+        cancellations, and which inpatient service lines drive length of stay and readmissions?</p>
+    </div>
+    <div class="filters">
+      <label>Department<select id="f-dept"></select></label>
+      <label>Year<select id="f-year"></select></label>
+      <label>Insurance type<select id="f-ins"></select></label>
+      <button id="f-reset" type="button">Reset</button>
+    </div>
+  </header>
+
+  <div id="kpis"></div>
+
+  <div class="grid">
+    <div class="card w8">
+      <h2>Monthly appointment volume</h2>
+      <div class="subtitle">Appointments scheduled vs visits completed, per month</div>
+      <div id="c-month"></div>
+    </div>
+    <div class="card w4">
+      <h2>Appointment outcome mix</h2>
+      <div class="subtitle">Share of all scheduled appointments by final status</div>
+      <div id="c-mix"></div>
+      <div id="c-mix-table"></div>
+    </div>
+
+    <div class="card w7">
+      <h2>No-show rate by department</h2>
+      <div class="subtitle">No-shows ÷ held appointments · dashed line = all departments · year and insurance filters apply</div>
+      <div id="c-dept"></div>
+    </div>
+    <div class="card w5">
+      <h2>Slot utilization by department</h2>
+      <div class="subtitle">Completed visits ÷ (clinic days × daily slot capacity) · dashed line = 85% target · year filter applies</div>
+      <div id="c-util"></div>
+    </div>
+
+    <div class="card w4">
+      <h2>No-show rate by booking lead time</h2>
+      <div class="subtitle">Days between booking and visit</div>
+      <div id="c-lead"></div>
+    </div>
+    <div class="card w4">
+      <h2>No-show rate by reminder type</h2>
+      <div class="subtitle">Appointments booked 3+ days ahead (same/next-day visits rarely get a reminder)</div>
+      <div id="c-rem"></div>
+      <p class="note" id="rem-note"></p>
+    </div>
+    <div class="card w4">
+      <h2>No-show rate by weekday</h2>
+      <div class="subtitle">Clinics run Monday to Friday</div>
+      <div id="c-dow"></div>
+    </div>
+
+    <div class="card w6">
+      <h2>Inpatient average length of stay by service line</h2>
+      <div class="subtitle">Mean days per discharged stay · year and insurance filters apply (not department)</div>
+      <div id="c-alos"></div>
+    </div>
+    <div class="card w6">
+      <h2>30-day unplanned readmission rate by service line</h2>
+      <div class="subtitle">Readmissions ÷ eligible index stays · dashed line = hospital rate · year and insurance filters apply</div>
+      <div id="c-readmit"></div>
+    </div>
+  </div>
+
+  <section class="insights">
+    <h2>Key findings (all departments, full period)</h2>
+    <ol id="insights"></ol>
+  </section>
+
+  <footer class="note">
+    Synthetic data generated for this portfolio project - Riverbend Community Hospital is fictional and no real patient data is used.
+    Visit values are assumptions used only to size lost capacity. Data as of <span id="asof"></span>.
+    Source code: <a href="https://github.com/huntermorrison2/hospital-operations-analysis">github.com/huntermorrison2/hospital-operations-analysis</a>
+  </footer>
+</div>
+
+<script src="viz.js"></script>
+<script src="data.js"></script>
+<script>
+(function () {
+  const D = window.DATA, F = Viz.fmt;
+  const deptName = Object.fromEntries(D.departments.map((d) => [d.id, d.name]));
+  const deptValue = Object.fromEntries(D.departments.map((d) => [d.id, d.value]));
+  const sel = { dept: document.getElementById('f-dept'), year: document.getElementById('f-year'), ins: document.getElementById('f-ins') };
+  const opt = (s, v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; s.appendChild(o); };
+  opt(sel.dept, 'ALL', 'All departments'); D.departments.forEach((d) => opt(sel.dept, d.id, d.name));
+  opt(sel.year, 'ALL', 'All years'); D.years.forEach((y) => opt(sel.year, String(y), String(y)));
+  opt(sel.ins, 'ALL', 'All insurance types'); D.insuranceTypes.forEach((i) => opt(sel.ins, i, i));
+  document.getElementById('asof').textContent = D.asOf;
+  D.insights.forEach((t) => { const li = document.createElement('li'); li.textContent = t; document.getElementById('insights').appendChild(li); });
+
+  // Fixed color per status (series slot order), so a filter never repaints a category.
+  const STATUS_COLOR = { 'Completed': '--series-1', 'No-show': '--series-2', 'Late cancel': '--series-4',
+    'Patient cancelled': '--series-3', 'Rescheduled': '--series-7', 'Clinic cancelled': '--series-5' };
+  const LEAD_SHORT = { '0-2 days': '0-2', '3-7 days': '3-7', '8-14 days': '8-14', '15-30 days': '15-30', '31-60 days': '31-60', '61+ days': '61+' };
+
+  function state() { return { d: sel.dept.value, y: sel.year.value, i: sel.ins.value }; }
+  const okD = (s, v) => s.d === 'ALL' || v === s.d;
+  const okY = (s, v) => s.y === 'ALL' || String(v) === s.y;
+  const okI = (s, v) => s.i === 'ALL' || v === s.i;
+  const rate = (a, b) => (b ? a / b : 0);
+
+  // sum held / no-shows by a key from a [d, y, i, k, held, ns] cube
+  function byKey(rows, s, useDept) {
+    const out = {};
+    rows.forEach((r) => {
+      if ((useDept && !okD(s, r[0])) || !okY(s, r[1]) || !okI(s, r[2])) return;
+      const o = out[r[3]] || (out[r[3]] = { held: 0, ns: 0 });
+      o.held += r[4]; o.ns += r[5];
+    });
+    return out;
+  }
+
+  function render() {
+    const s = state();
+
+    // ---- outcome mix (respects all filters)
+    const mix = {}; let total = 0; const nsByDept = {}, heldByDept = {}, compByDeptYear = {};
+    D.statuses.forEach((st) => (mix[st] = 0));
+    let lost = 0;
+    D.mix.forEach(([d, y, i, st, n]) => {
+      if (okY(s, y) && okI(s, i)) {  // department chart: all departments, year + insurance filters
+        if (st === 'No-show') nsByDept[d] = (nsByDept[d] || 0) + n;
+        if (st === 'Completed' || st === 'No-show' || st === 'Late cancel') heldByDept[d] = (heldByDept[d] || 0) + n;
+      }
+      if (okY(s, y) && st === 'Completed') compByDeptYear[d] = (compByDeptYear[d] || 0) + n;  // utilization: year only
+      if (!okD(s, d) || !okY(s, y) || !okI(s, i)) return;
+      mix[st] += n; total += n;
+      if (st === 'No-show') lost += n * deptValue[d];
+    });
+    const held = mix['Completed'] + mix['No-show'] + mix['Late cancel'];
+    const nsRate = rate(mix['No-show'], held);
+
+    // ---- utilization (department + year filters; capacity cannot be split by insurance)
+    let cap = 0, comp = 0;
+    const capByDept = {};
+    D.capacity.forEach(([d, y, slots]) => { if (okY(s, y)) capByDept[d] = (capByDept[d] || 0) + slots; });
+    Object.keys(capByDept).forEach((d) => { if (okD(s, d)) { cap += capByDept[d]; comp += compByDeptYear[d] || 0; } });
+
+    // ---- unique patients (pre-computed for every filter combination)
+    const u = D.unique.find((r) => String(r[0]) === s.d && String(r[1]) === s.y && String(r[2]) === s.i);
+
+    // ---- inpatient (year + insurance)
+    const ip = {}; let ipDis = 0, ipLos = 0, ipIdx = 0, ipRe = 0;
+    D.inpatient.forEach(([y, i, k, dis, los, idx, re]) => {
+      if (!okY(s, y) || !okI(s, i)) return;
+      const o = ip[k] || (ip[k] = { dis: 0, los: 0, idx: 0, re: 0 });
+      o.dis += dis; o.los += los; o.idx += idx; o.re += re;
+      ipDis += dis; ipLos += los; ipIdx += idx; ipRe += re;
+    });
+
+    Viz.kpis(document.getElementById('kpis'), [
+      { label: 'No-show rate', value: F.pct(nsRate), sub: `${F.num(mix['No-show'])} no-shows of ${F.num(held)} held appointments`, hero: true },
+      { label: 'Appointments scheduled', value: F.num(total), sub: `${F.num(mix['Completed'])} visits completed` },
+      { label: 'Unique patients', value: u ? F.num(u[3]) : '—', sub: 'with at least one appointment' },
+      { label: 'Slot utilization', value: F.pct(rate(comp, cap)), sub: 'Completed visits ÷ capacity · target 85%',
+        tone: rate(comp, cap) >= D.utilTarget ? 'good' : 'bad' },
+      { label: 'Lost visit value', value: F.compactMoney(lost), sub: 'No-shows × assumed visit value' },
+      { label: '30-day readmission rate', value: F.pct(rate(ipRe, ipIdx)), sub: `Inpatient · ALOS ${F.num1(rate(ipLos, ipDis))} days` },
+    ]);
+
+    // ---- monthly line
+    const months = [...new Set(D.month.map((r) => r[2]))].sort().filter((m) => s.y === 'ALL' || m.startsWith(s.y));
+    const booked = {}, done = {};
+    D.month.forEach(([d, i, m, b, c]) => {
+      if (!okD(s, d) || !okI(s, i)) return;
+      booked[m] = (booked[m] || 0) + b; done[m] = (done[m] || 0) + c;
+    });
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    Viz.line(document.getElementById('c-month'), {
+      labels: months.map((m) => MON[+m.slice(5) - 1] + ' ' + m.slice(2, 4)),
+      series: [{ name: 'Scheduled', values: months.map((m) => booked[m] || 0) },
+               { name: 'Completed', values: months.map((m) => done[m] || 0) }],
+      fmt: F.num, height: 250,
+    });
+
+    // ---- outcome mix segbar
+    Viz.segbar(document.getElementById('c-mix'), {
+      parts: D.statuses.map((st) => ({ name: st, value: mix[st], color: STATUS_COLOR[st] })), fmt: F.num, valueLabel: 'Appointments',
+    });
+    Viz.table(document.getElementById('c-mix-table'), {
+      columns: [{ key: 'status', label: 'Final status' }, { key: 'n', label: 'Appointments', fmt: F.num }, { key: 'share', label: 'Share', fmt: F.pct }],
+      rows: D.statuses.map((st) => ({ status: st, n: mix[st], share: rate(mix[st], total) })),
+    });
+
+    // ---- no-show by department (all departments shown; sorted)
+    const totNs = Object.values(nsByDept).reduce((a, b) => a + b, 0), totHeld = Object.values(heldByDept).reduce((a, b) => a + b, 0);
+    const deptRows = D.departments.filter((d) => heldByDept[d.id]).map((d) => ({
+      label: d.name, value: rate(nsByDept[d.id] || 0, heldByDept[d.id]),
+      tip: [{ name: 'No-show rate', value: F.pct(rate(nsByDept[d.id] || 0, heldByDept[d.id])) },
+            { name: 'No-shows', value: F.num(nsByDept[d.id] || 0) }, { name: 'Held appointments', value: F.num(heldByDept[d.id]) }],
+    })).sort((a, b) => b.value - a.value);
+    Viz.hbar(document.getElementById('c-dept'), { data: deptRows, fmt: F.pct, ref: { value: rate(totNs, totHeld), label: 'All' },
+      valueLabel: 'No-show rate', labelHeader: 'Department' });
+
+    // ---- utilization by department
+    const utilRows = D.departments.map((d) => ({ label: d.name, value: rate(compByDeptYear[d.id] || 0, capByDept[d.id]),
+      tip: [{ name: 'Utilization', value: F.pct(rate(compByDeptYear[d.id] || 0, capByDept[d.id])) },
+            { name: 'Completed visits', value: F.num(compByDeptYear[d.id] || 0) }, { name: 'Capacity slots', value: F.num(capByDept[d.id]) }],
+    })).sort((a, b) => b.value - a.value);
+    Viz.hbar(document.getElementById('c-util'), { data: utilRows, fmt: F.pct, ref: { value: D.utilTarget, label: 'Target' },
+      valueLabel: 'Utilization', labelHeader: 'Department' });
+
+    // ---- lead time columns
+    const lead = byKey(D.lead, s, true);
+    Viz.columns(document.getElementById('c-lead'), {
+      data: D.leadBands.map((k) => ({ label: LEAD_SHORT[k], value: rate((lead[k] || {}).ns || 0, (lead[k] || {}).held || 0),
+        tip: [{ name: 'No-show rate', value: F.pct(rate((lead[k] || {}).ns || 0, (lead[k] || {}).held || 0)) }, { name: 'Held appointments', value: F.num((lead[k] || {}).held || 0) }] })),
+      fmt: F.pct, labelAll: true, labelFmt: F.pct, valueLabel: 'No-show rate', labelHeader: 'Lead time (days)', height: 230,
+    });
+
+    // ---- reminder hbar
+    const rem = byKey(D.reminder, s, true);
+    const REM_LABEL = { None: 'No reminder', Call: 'Phone call', SMS: 'SMS text' };
+    Viz.hbar(document.getElementById('c-rem'), {
+      data: ['None', 'Call', 'SMS'].filter((k) => rem[k]).map((k) => ({ label: REM_LABEL[k], value: rate(rem[k].ns, rem[k].held),
+        tip: [{ name: 'No-show rate', value: F.pct(rate(rem[k].ns, rem[k].held)) }, { name: 'Held appointments', value: F.num(rem[k].held) }] }))
+        .sort((a, b) => b.value - a.value),
+      fmt: F.pct, valueLabel: 'No-show rate', labelHeader: 'Reminder',
+    });
+    const remAll = ['None', 'Call', 'SMS'].reduce((a, k) => a + (rem[k] ? rem[k].held : 0), 0);
+    document.getElementById('rem-note').textContent = rem.None && rem.SMS
+      ? `${F.num(rem.None.held)} held appointments (${F.pct0(rate(rem.None.held, remAll))}) got no reminder. SMS visits no-show ` +
+        `${F.num1((rate(rem.None.ns, rem.None.held) - rate(rem.SMS.ns, rem.SMS.held)) * 100)} pts less often.`
+      : '';
+
+    // ---- weekday columns
+    const dow = byKey(D.dow, s, true);
+    Viz.columns(document.getElementById('c-dow'), {
+      data: D.weekdays.map((k) => ({ label: k, value: rate((dow[k] || {}).ns || 0, (dow[k] || {}).held || 0) })),
+      fmt: F.pct, labelAll: true, labelFmt: F.pct, valueLabel: 'No-show rate', labelHeader: 'Weekday', height: 230,
+    });
+
+    // ---- inpatient
+    const sl = Object.keys(ip);
+    Viz.hbar(document.getElementById('c-alos'), {
+      data: sl.map((k) => ({ label: k, value: rate(ip[k].los, ip[k].dis),
+        tip: [{ name: 'ALOS', value: F.days(rate(ip[k].los, ip[k].dis)) }, { name: 'Discharges', value: F.num(ip[k].dis) }] }))
+        .sort((a, b) => b.value - a.value),
+      fmt: F.days, valueLabel: 'Average length of stay', labelHeader: 'Service line',
+    });
+    Viz.hbar(document.getElementById('c-readmit'), {
+      data: sl.filter((k) => ip[k].idx > 0).map((k) => ({ label: k, value: rate(ip[k].re, ip[k].idx),
+        tip: [{ name: 'Readmission rate', value: F.pct(rate(ip[k].re, ip[k].idx)) }, { name: 'Readmissions', value: F.num(ip[k].re) },
+              { name: 'Index stays', value: F.num(ip[k].idx) }] }))
+        .sort((a, b) => b.value - a.value),
+      fmt: F.pct, ref: { value: rate(ipRe, ipIdx), label: 'Hospital' }, valueLabel: 'Readmission rate', labelHeader: 'Service line',
+    });
+
+    // self-check against SQL results when no filters are applied
+    if (s.d === 'ALL' && s.y === 'ALL' && s.i === 'ALL') {
+      const c = D.check;
+      const bad = [];
+      if (Math.abs(nsRate - c.noshowRate) > 0.0005) bad.push('noshowRate');
+      if (total !== c.appointments) bad.push('appointments');
+      if (!u || u[3] !== c.uniquePatients) bad.push('uniquePatients');
+      if (Math.abs(rate(ipRe, ipIdx) - c.readmitRate) > 0.0005) bad.push('readmitRate');
+      if (Math.abs(rate(ipLos, ipDis) - c.alos) > 0.005) bad.push('alos');
+      if (bad.length) console.error('Error: dashboard totals do not match SQL results: ' + bad.join(', '));
+    }
+  }
+
+  Object.values(sel).forEach((x) => x.addEventListener('change', render));
+  document.getElementById('f-reset').addEventListener('click', () => { Object.values(sel).forEach((x) => (x.value = 'ALL')); render(); });
+  render();
+  // page height, read by build_all.sh to size the headless-Chrome screenshot
+  document.documentElement.setAttribute('data-page-height', Math.ceil(document.documentElement.scrollHeight));
+})();
+</script>
+</body>
+</html>
