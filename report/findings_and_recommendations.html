@@ -1,0 +1,127 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>
+<title>Findings and Recommendations - Riverbend Community Hospital (synthetic)</title>
+<style>body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#191919;max-width:760px;margin:32px auto;padding:0 20px;line-height:1.5;font-size:14.5px}h1{font-size:24px;line-height:1.25;margin:0 0 4px}h2{font-size:18px;margin:26px 0 8px;border-bottom:1px solid #e7e7e7;padding-bottom:4px}h3{font-size:15px;margin:18px 0 6px}.meta{color:#666;font-size:13px;margin-bottom:12px}.why{color:#444}.charts svg{display:block;margin:14px 0}li{margin:3px 0}.math{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#333}@media print{body{margin:0 auto;font-size:12.5px}h2{break-after:avoid}.rec{break-inside:avoid}}</style></head><body>
+<h1>Findings and Recommendations: Outpatient Access and Inpatient Operations</h1>
+<div class='meta'>Riverbend Community Hospital (fictional) · Prepared by Hunter Morrison · Data as of 2026-11-30 · Synthetic data generated for a portfolio project</div>
+<h2>Executive summary</h2><ul>
+<li>No-shows are the largest source of lost outpatient capacity: 17.4% of held appointments (7,693 visits), about $1.49M in visit value over 23 months ($776K a year at assumed visit values). Clinics complete 71.2% of slot capacity against an 85% target.</li>
+<li>The strongest controllable drivers are booking lead time and reminders: no-shows rise from 9.5% (booked 0-2 days out) to 25.5% (61+ days), and visits booked 15+ days out with no reminder no-show at 25.5% vs 16.9% with SMS.</li>
+<li>Orthopedics cancels 6.8% of its own appointments (3.6x other departments); two surgeons account for 69% of them - a template problem, not a demand problem.</li>
+<li>Inpatient 30-day unplanned readmissions run at 12.1%; Cardiology + Pulmonary together produced 233 readmissions (20.1% of their index stays).</li>
+</ul>
+<p>Three recommendations below are sized from the data: about 382 fewer no-shows a year from SMS reminders, about 118 fewer clinic cancellations a year in Orthopedics, and about 19 avoided readmissions a year from post-discharge follow-up.</p>
+<h2>Business problem</h2>
+<p>Riverbend Community Hospital (fictional) runs ten outpatient departments and an inpatient unit. Leadership wants to improve scheduling, reduce missed appointments and understand utilization: how many visits are lost, why, where to act first, and what that is worth. On the inpatient side, the questions are which service lines drive length of stay and 30-day readmissions.</p>
+<h2>Data and method</h2><ul>
+<li>Sources (synthetic): 50,311 outpatient appointments for 14,466 patients across 10 departments (2025-01-02 to 2026-11-30, 488 clinic days), and 4,274 inpatient admissions, exported with realistic quality problems.</li>
+<li>Cleaning (Python, scripts/02_clean_data.py): removed exact and near-duplicate rows and stale &#x27;Scheduled&#x27; snapshots, test patients and future appointments; standardized department, payer, status, reminder and disposition aliases; unified three date formats; nulled impossible values (birth years implying age &gt; 110, booking after the visit, discharge before admission). Every rule and row count is in data/cleaning_log.md.</li>
+<li>Analysis (SQLite): 17 post-load data-quality checks, then 29 commented business questions in sql/03_analysis.sql using joins, CTEs, CASE, and window functions (LEAD for readmissions, RANK, moving averages, LAG for year-over-year).</li>
+<li>Delivery: Excel workbook with live COUNTIFS/SUMIFS/AVERAGEIFS summaries, an interactive HTML dashboard, and this report. All numbers here are generated from the SQL results.</li>
+</ul>
+<h2>Findings</h2>
+<p><b>1. No-show rate.</b> The overall no-show rate is 17.4% (7,693 no-shows across 44,166 held appointments). Behavioral Health is highest at 27.1%, 9.7 pts above the hospital rate; Imaging is lowest at 10.6%.<br><span class='why'><i>Why it matters:</i> A held slot that ends in a no-show cannot be refilled, so it is pure lost capacity: staff and rooms are paid for, the visit is not billed, and the patient&#x27;s care is delayed.</span></p>
+<p><b>2. Lead time.</b> No-shows climb steadily with lead time: 9.5% for visits booked 0-2 days out versus 25.5% for visits booked 61+ days out. 59% of appointments are booked more than 14 days ahead.<br><span class='why'><i>Why it matters:</i> Long waits are an access problem in their own right, and the longer a slot sits on the calendar the more likely the patient&#x27;s situation changes or the visit is forgotten.</span></p>
+<div class='charts'><svg viewBox="0 0 640 288" width="100%" role="img" aria-label="No-show rate by department" style="max-width:640px;font-family:system-ui,sans-serif">
+<text x="0" y="14" font-size="13" font-weight="600" fill="#191919">No-show rate by department</text>
+<text x="142" y="41" font-size="12" text-anchor="end" fill="#191919">Behavioral Health</text>
+<rect x="150" y="29" width="420.0" height="16" rx="3" fill="#257de0"/>
+<text x="576.0" y="41" font-size="12" fill="#191919">27.1%</text>
+<text x="142" y="65" font-size="12" text-anchor="end" fill="#191919">OB/GYN</text>
+<rect x="150" y="53" width="323.4" height="16" rx="3" fill="#257de0"/>
+<text x="479.4" y="65" font-size="12" fill="#191919">20.9%</text>
+<text x="142" y="89" font-size="12" text-anchor="end" fill="#191919">Pediatrics</text>
+<rect x="150" y="77" width="289.6" height="16" rx="3" fill="#257de0"/>
+<text x="445.6" y="89" font-size="12" fill="#191919">18.7%</text>
+<text x="142" y="113" font-size="12" text-anchor="end" fill="#191919">Physical Therapy</text>
+<rect x="150" y="101" width="265.3" height="16" rx="3" fill="#257de0"/>
+<text x="421.3" y="113" font-size="12" fill="#191919">17.1%</text>
+<text x="142" y="137" font-size="12" text-anchor="end" fill="#191919">Primary Care</text>
+<rect x="150" y="125" width="265.2" height="16" rx="3" fill="#257de0"/>
+<text x="421.2" y="137" font-size="12" fill="#191919">17.1%</text>
+<text x="142" y="161" font-size="12" text-anchor="end" fill="#191919">Gastroenterology</text>
+<rect x="150" y="149" width="252.7" height="16" rx="3" fill="#257de0"/>
+<text x="408.7" y="161" font-size="12" fill="#191919">16.3%</text>
+<text x="142" y="185" font-size="12" text-anchor="end" fill="#191919">Orthopedics</text>
+<rect x="150" y="173" width="237.8" height="16" rx="3" fill="#257de0"/>
+<text x="393.8" y="185" font-size="12" fill="#191919">15.4%</text>
+<text x="142" y="209" font-size="12" text-anchor="end" fill="#191919">Dermatology</text>
+<rect x="150" y="197" width="234.8" height="16" rx="3" fill="#257de0"/>
+<text x="390.8" y="209" font-size="12" fill="#191919">15.2%</text>
+<text x="142" y="233" font-size="12" text-anchor="end" fill="#191919">Cardiology</text>
+<rect x="150" y="221" width="218.7" height="16" rx="3" fill="#257de0"/>
+<text x="374.7" y="233" font-size="12" fill="#191919">14.1%</text>
+<text x="142" y="257" font-size="12" text-anchor="end" fill="#191919">Imaging</text>
+<rect x="150" y="245" width="163.5" height="16" rx="3" fill="#257de0"/>
+<text x="319.5" y="257" font-size="12" fill="#191919">10.6%</text>
+<line x1="419.5" x2="419.5" y1="24" y2="270" stroke="#666" stroke-dasharray="5 4"/>
+<text x="423.5" y="282" font-size="11" fill="#666">All 17.4%</text>
+</svg><svg viewBox="0 0 640 192" width="100%" role="img" aria-label="No-show rate by booking lead time" style="max-width:640px;font-family:system-ui,sans-serif">
+<text x="0" y="14" font-size="13" font-weight="600" fill="#191919">No-show rate by booking lead time</text>
+<text x="142" y="41" font-size="12" text-anchor="end" fill="#191919">0-2 days</text>
+<rect x="150" y="29" width="156.4" height="16" rx="3" fill="#257de0"/>
+<text x="312.4" y="41" font-size="12" fill="#191919">9.5%</text>
+<text x="142" y="65" font-size="12" text-anchor="end" fill="#191919">3-7 days</text>
+<rect x="150" y="53" width="210.1" height="16" rx="3" fill="#257de0"/>
+<text x="366.1" y="65" font-size="12" fill="#191919">12.7%</text>
+<text x="142" y="89" font-size="12" text-anchor="end" fill="#191919">8-14 days</text>
+<rect x="150" y="77" width="273.9" height="16" rx="3" fill="#257de0"/>
+<text x="429.9" y="89" font-size="12" fill="#191919">16.6%</text>
+<text x="142" y="113" font-size="12" text-anchor="end" fill="#191919">15-30 days</text>
+<rect x="150" y="101" width="316.8" height="16" rx="3" fill="#257de0"/>
+<text x="472.8" y="113" font-size="12" fill="#191919">19.2%</text>
+<text x="142" y="137" font-size="12" text-anchor="end" fill="#191919">31-60 days</text>
+<rect x="150" y="125" width="341.7" height="16" rx="3" fill="#257de0"/>
+<text x="497.7" y="137" font-size="12" fill="#191919">20.7%</text>
+<text x="142" y="161" font-size="12" text-anchor="end" fill="#191919">61+ days</text>
+<rect x="150" y="149" width="420.0" height="16" rx="3" fill="#257de0"/>
+<text x="576.0" y="161" font-size="12" fill="#191919">25.5%</text>
+</svg></div>
+<p><b>3. Reminders.</b> For appointments booked 15+ days out, SMS-reminded visits no-show at 16.9% versus 25.5% with no reminder - yet 9,969 of these appointments (34%) received no reminder at all. The gap holds inside every lead-time band (see sql/results/q08_reminder_by_lead_time.csv). As SMS coverage of bookings made 2+ days out rose from 37% (Jan-Nov 2025) to 54% (Jan-Nov 2026), the no-show rate fell from 18.1% to 16.8%.<br><span class='why'><i>Why it matters:</i> Reminders are cheap, already deployed for part of the schedule, and the effect is consistent across lead times - the fastest lever available.</span></p>
+<p><b>4. When visits are scheduled.</b> Mondays (19.8%) and slots before 9 AM (20.3%) have the highest no-show rates, versus 15.7% on Wednesdays and 17.0% for 9-11 AM slots.<br><span class='why'><i>Why it matters:</i> Targeted overbooking or waitlist backfill can be concentrated on the specific sessions where slots are most likely to go empty.</span></p>
+<p><b>5. Access barriers.</b> No-show rates are highest for patients aged 18-25 (25.5%) and 26-34 (23.6%), for self-pay (25.7%) and Medicaid (23.2%) coverage versus Medicare (12.3%), and for patients living 30+ miles away (21.0% vs 16.2% under 5 miles).<br><span class='why'><i>Why it matters:</i> These are signals of access barriers - transportation, hourly jobs without paid leave, coverage churn - rather than patient fault. They point to telehealth options, evening slots and transportation help, not penalties.</span></p>
+<p><b>6. Capacity and lost value.</b> Slot utilization is 71.2% overall versus an 85% target, from 60.8% in Behavioral Health to 80.7% in Imaging. No-shows forgo about $1.49M of visit value and late cancellations another $410K over the period.<br><span class='why'><i>Why it matters:</i> Every department already books more appointments than it has slots, so the gap to target is lost to no-shows and cancellations - recovering slots is cheaper than adding capacity.</span></p>
+<p><b>7. Clinic-initiated cancellations.</b> Orthopedics has a clinic-initiated cancellation rate of 6.8%, 3.6x the 1.9% seen in other departments; two surgeons account for 69% of those cancellations.<br><span class='why'><i>Why it matters:</i> Clinic cancellations push patients to the back of a long queue and erode trust; when they cluster on two providers the fix is the template and OR-block process, not more staff.</span></p>
+<p><b>8. Inpatient length of stay.</b> Average length of stay is 4.33 days across 4,243 discharges; Behavioral Health is longest at 8.0 days. Stays of 8+ days are 11.5% of discharges but 29.1% of patient days.<br><span class='why'><i>Why it matters:</i> The long tail drives bed occupancy; discharge-planning effort is best spent on the small number of long stays.</span></p>
+<p><b>9. Readmissions.</b> The 30-day unplanned readmission rate is 12.1%. Cardiology (21.0%) and Pulmonary (18.9%) run well above it, as do discharges to a skilled nursing facility (20.2%).<br><span class='why'><i>Why it matters:</i> Readmissions are costly, often preventable with better transitions of care, and are tracked by payers; the concentration in two service lines and in SNF discharges makes a targeted program feasible.</span></p>
+<div class='charts'><svg viewBox="0 0 640 240" width="100%" role="img" aria-label="30-day readmission rate by service line" style="max-width:640px;font-family:system-ui,sans-serif">
+<text x="0" y="14" font-size="13" font-weight="600" fill="#191919">30-day readmission rate by service line</text>
+<text x="142" y="41" font-size="12" text-anchor="end" fill="#191919">Cardiology</text>
+<rect x="150" y="29" width="420.0" height="16" rx="3" fill="#257de0"/>
+<text x="576.0" y="41" font-size="12" fill="#191919">21.0%</text>
+<text x="142" y="65" font-size="12" text-anchor="end" fill="#191919">Pulmonary</text>
+<rect x="150" y="53" width="379.0" height="16" rx="3" fill="#257de0"/>
+<text x="535.0" y="65" font-size="12" fill="#191919">18.9%</text>
+<text x="142" y="89" font-size="12" text-anchor="end" fill="#191919">General Surgery</text>
+<rect x="150" y="77" width="221.8" height="16" rx="3" fill="#257de0"/>
+<text x="377.8" y="89" font-size="12" fill="#191919">11.1%</text>
+<text x="142" y="113" font-size="12" text-anchor="end" fill="#191919">Medicine</text>
+<rect x="150" y="101" width="215.6" height="16" rx="3" fill="#257de0"/>
+<text x="371.6" y="113" font-size="12" fill="#191919">10.8%</text>
+<text x="142" y="137" font-size="12" text-anchor="end" fill="#191919">Neurology</text>
+<rect x="150" y="125" width="203.9" height="16" rx="3" fill="#257de0"/>
+<text x="359.9" y="137" font-size="12" fill="#191919">10.2%</text>
+<text x="142" y="161" font-size="12" text-anchor="end" fill="#191919">Behavioral Health</text>
+<rect x="150" y="149" width="175.4" height="16" rx="3" fill="#257de0"/>
+<text x="331.4" y="161" font-size="12" fill="#191919">8.8%</text>
+<text x="142" y="185" font-size="12" text-anchor="end" fill="#191919">Orthopedic Surgery</text>
+<rect x="150" y="173" width="82.6" height="16" rx="3" fill="#257de0"/>
+<text x="238.6" y="185" font-size="12" fill="#191919">4.1%</text>
+<text x="142" y="209" font-size="12" text-anchor="end" fill="#191919">Obstetrics</text>
+<rect x="150" y="197" width="43.6" height="16" rx="3" fill="#257de0"/>
+<text x="199.6" y="209" font-size="12" fill="#191919">2.2%</text>
+<line x1="392.0" x2="392.0" y1="24" y2="222" stroke="#666" stroke-dasharray="5 4"/>
+<text x="396.0" y="234" font-size="11" fill="#666">Hospital 12.1%</text>
+</svg></div>
+<h2>Recommendations</h2>
+<div class='rec'><h3>1. Send SMS reminders to every appointment booked more than 14 days out</h3><ul><li><b>Action:</b> Make SMS (with a reply-to-confirm or reschedule link) the default for all visits booked 15+ days ahead, with a second touch 48 hours before the visit; keep phone calls for patients who opt out of text.</li><li><b>Owner:</b> Patient Access / scheduling manager, with IT for the reminder-platform rule</li><li><b>Expected impact:</b> 9,969 appointments booked 15+ days out had no reminder. Applying the SMS-vs-no-reminder gap within each lead-time band to their held appointments avoids about 732 no-shows over 23 months = 382 per year (x 12/23), worth about $81K per year at each department&#x27;s assumed visit value.</li><li><b>Arithmetic:</b> <span class='math'>sum over bands of held_no_reminder x (rate_none - rate_sms) = 732; x 12/23 = 382/yr</span></li><li><b>KPI to track:</b> No-show rate for appointments booked 15+ days out; % of those appointments with a reminder sent</li></ul></div>
+<div class='rec'><h3>2. Fix Orthopedics provider templates and backfill bumped slots from a waitlist</h3><ul><li><b>Action:</b> Publish OR block schedules before clinic templates open (6-8 weeks out), stop booking clinic sessions that overlap tentative OR time for the two surgeons driving cancellations, and offer freed slots to a waitlist automatically.</li><li><b>Owner:</b> Orthopedics practice manager with the perioperative scheduling lead</li><li><b>Expected impact:</b> Orthopedics cancels 6.8% of its own appointments vs 1.9% elsewhere. Bringing it to the hospital norm removes about 118 clinic cancellations per year (4,582 appointments x 4.9 pts x 12/23), protecting about $31K in visit value per year.</li><li><b>Arithmetic:</b> <span class='math'>4,582 x (6.8% - 1.9%) x 12/23 = 118/yr</span></li><li><b>KPI to track:</b> Clinic-initiated cancellation rate by provider (target: at or below the hospital average)</li></ul></div>
+<div class='rec'><h3>3. Post-discharge follow-up program for Cardiology + Pulmonary</h3><ul><li><b>Action:</b> Call every patient within 48 hours of discharge, book a clinic follow-up within 7 days before the patient leaves, and add a medication reconciliation and SNF hand-off checklist for these lines.</li><li><b>Owner:</b> Case management / transitions-of-care nurse lead, with Cardiology and Pulmonary medical directors</li><li><b>Expected impact:</b> These two lines produced 233 readmissions from 1,158 index stays (20.1% vs 12.1% hospital-wide), about 127 per year. Assuming the program prevents 15% of them: about 19 readmissions and 92 bed-days avoided per year.</li><li><b>Arithmetic:</b> <span class='math'>233 x 12/22 = 127/yr; x 15% = 19; x 4.8-day avg readmission LOS = 92 bed-days</span></li><li><b>KPI to track:</b> 30-day unplanned readmission rate for the two lines; % of discharges with a 7-day follow-up visit completed</li></ul></div>
+<h2>Limitations</h2><ul>
+<li>All data is synthetic, generated by scripts/01_generate_data.py with planted patterns; magnitudes illustrate the method and are not benchmarks for any real hospital.</li>
+<li>Visit values are assumptions (average expected net revenue per completed visit by department), so dollar figures are order-of-magnitude sizing, not a revenue forecast.</li>
+<li>Reminder, age, insurance and distance comparisons are observational. Reminder impact is estimated within lead-time bands, but other differences between reminded and non-reminded patients may remain - a pilot with a control group should confirm it.</li>
+<li>Insurance type is the patient&#x27;s current coverage applied to all visits; real data would use coverage at the date of service.</li>
+<li>Readmissions are all-cause and unplanned (non-elective), observed only within this hospital; readmissions elsewhere are not visible. The 15% readmission reduction in Recommendation 3 is an assumption to be validated.</li>
+<li>Utilization uses a fixed daily slot capacity per department; real templates vary by provider and session.</li>
+</ul>
+<p class='meta'>Source code and SQL: github.com/huntermorrison2/hospital-operations-analysis</p></body></html>
