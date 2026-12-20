@@ -1,0 +1,138 @@
+"""
+03_run_analysis.py - Load the clean CSVs into SQLite (build/hospital_ops.db), run the
+data-quality checks and every analysis query, write sql/results/*.csv, and build the
+dashboard data file docs/data.js (window.DATA = {...}).
+"""
+import csv
+import json
+import re
+import sqlite3
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import metrics  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+CLEAN = ROOT / "data" / "clean"
+SQL = ROOT / "sql"
+RES = SQL / "results"
+BUILD = ROOT / "build"
+DOCS = ROOT / "docs"
+for p in (RES, BUILD, DOCS):
+    p.mkdir(parents=True, exist_ok=True)
+DB = BUILD / "hospital_ops.db"
+if DB.exists():
+    DB.unlink()
+
+con = sqlite3.connect(DB)
+con.executescript((SQL / "01_schema.sql").read_text(encoding="utf-8"))
+
+
+def load(table, files):
+    n = 0
+    for f in files:
+        with open(CLEAN / f, newline="", encoding="utf-8") as fh:
+            r = csv.reader(fh)
+            header = next(r)
+            q = f"INSERT INTO {table} ({','.join(header)}) VALUES ({','.join('?' * len(header))})"
+            rows = [[None if v == "" else v for v in row] for row in r]
+            con.executemany(q, rows)
+            n += len(rows)
+    print(f"loaded {table:13s} {n:>7,} rows")
+
+
+load("departments", ["departments.csv"])
+load("providers", ["providers.csv"])
+load("patients", ["patients.csv"])
+load("appointments", ["appointments_2025.csv", "appointments_2026.csv"])
+load("admissions", ["admissions.csv"])
+con.commit()
+
+
+def blocks(path):
+    """Split a SQL file into (name, sql) blocks on '-- @name: <name>' markers."""
+    text = path.read_text(encoding="utf-8")
+    parts = re.split(r"^-- @name:\s*(\S+)\s*$", text, flags=re.M)
+    out = []
+    for i in range(1, len(parts), 2):
+        sql = parts[i + 1].strip()
+        # drop trailing comment banner that belongs to the next block
+        sql = re.split(r"\n-- =+\s*\n", sql)[0].strip()
+        out.append((parts[i], sql))
+    return out
+
+
+def run(sql):
+    cur = con.execute(sql)
+    cols = [c[0] for c in cur.description]
+    return cols, cur.fetchall()
+
+
+def write_csv(name, cols, rows):
+    with open(RES / f"{name}.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(cols)
+        w.writerows(rows)
+
+
+# ---------------------------------------------------------------- data-quality checks
+dq_rows, failed = [], []
+for name, sql in blocks(SQL / "02_data_quality_checks.sql"):
+    cols, rows = run(sql)
+    check, n, expect = rows[0]
+    status = "PASS" if (expect == "informational" or n == 0) else "FAIL"
+    if status == "FAIL":
+        failed.append(check)
+    dq_rows.append([check, n, expect, status if expect != "informational" else "INFO"])
+write_csv("00_data_quality_checks", ["check_name", "issue_rows", "expectation", "status"], dq_rows)
+for r in dq_rows:
+    print(f"  DQ {r[3]:4s} {r[1]:>6}  {r[0]}")
+if failed:
+    sys.exit(f"Data-quality checks failed: {failed}")
+
+# ---------------------------------------------------------------- analysis queries
+for name, sql in blocks(SQL / "03_analysis.sql"):
+    cols, rows = run(sql)
+    write_csv(name, cols, rows)
+    print(f"  {name}: {len(rows)} rows")
+
+# ---------------------------------------------------------------- dashboard extracts
+ext = {}
+for name, sql in blocks(SQL / "04_dashboard_extracts.sql"):
+    cols, rows = run(sql)
+    ext[name] = {"cols": cols, "rows": [list(r) for r in rows]}
+
+k = metrics.key_numbers()
+depts = [dict(zip(["id", "name", "slots", "value"], r)) for r in
+         con.execute("SELECT department_id, department_name, daily_slot_capacity, avg_visit_value_usd FROM departments "
+                     "ORDER BY department_name").fetchall()]
+data = {
+    "asOf": "2026-11-30",
+    "period": f"{k['first_date']} to {k['last_date']}",
+    "departments": depts,
+    "years": [2025, 2026],
+    "insuranceTypes": ["Commercial", "Medicare", "Medicaid", "Self-pay", "Other"],
+    "statuses": ["Completed", "No-show", "Late cancel", "Patient cancelled", "Rescheduled", "Clinic cancelled"],
+    "leadBands": ["0-2 days", "3-7 days", "8-14 days", "15-30 days", "31-60 days", "61+ days"],
+    "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+    "utilTarget": 0.85,
+    "mix": ext["dash_mix"]["rows"],
+    "month": ext["dash_month"]["rows"],
+    "lead": ext["dash_lead"]["rows"],
+    "reminder": ext["dash_reminder"]["rows"],
+    "dow": ext["dash_dow"]["rows"],
+    "capacity": ext["dash_capacity"]["rows"],
+    "unique": ext["dash_unique_patients"]["rows"],
+    "inpatient": ext["dash_inpatient"]["rows"],
+    "insights": metrics.findings(k),
+    "check": {  # all-filter totals, used to assert the dashboard matches the SQL results
+        "noshowRate": k["noshow_rate"], "appointments": k["appointments"], "uniquePatients": k["unique_patients"],
+        "readmitRate": k["ip"]["readmit_rate"], "alos": k["ip"]["alos_days"],
+    },
+}
+js = "// Generated by scripts/03_run_analysis.py - do not edit by hand.\nwindow.DATA = " + \
+     json.dumps(data, separators=(",", ":")) + ";\n"
+(DOCS / "data.js").write_text(js, encoding="utf-8")
+print(f"docs/data.js written ({len(js) / 1024:.0f} KB)")
+con.close()
