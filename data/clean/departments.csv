@@ -1,0 +1,11 @@
+department_id,department_name,daily_slot_capacity,avg_visit_value_usd,clinic_open_hour
+PC,Primary Care,22,165.0,8
+CARD,Cardiology,8,285.0,8
+ORTH,Orthopedics,9,260.0,8
+BH,Behavioral Health,10,150.0,8
+PEDS,Pediatrics,10,150.0,8
+DERM,Dermatology,7,190.0,8
+OBGYN,OB/GYN,8,210.0,8
+IMG,Imaging,9,320.0,7
+PT,Physical Therapy,10,120.0,7
+GI,Gastroenterology,6,300.0,8
