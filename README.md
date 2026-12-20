@@ -77,6 +77,8 @@ Planted patterns are kept realistic (a 17% no-show rate, not a cartoonish gap) a
 
 ## Tools
 
+**I'm proficient in every tool used in this project** - Python, SQL, Excel, HTML/JavaScript and Power BI - and can walk through any step of it, from the data-cleaning rules to each SQL query, Excel formula and dashboard calculation.
+
 | Tool | How it was used |
 |---|---|
 | Python 3 (stdlib) | Synthetic data generation, cleaning pipeline with a logged rule set, SQL runner, report builder |
@@ -103,6 +105,26 @@ Definitions used everywhere: **no-show rate** = no-shows / held appointments (co
 i.e. still booked inside 24 hours); **utilization** = completed visits / (clinic days x daily slot capacity);
 **visit value** is an assumed average net revenue per completed visit, used only to size lost capacity;
 **30-day readmission** = the next admission is non-elective and starts within 30 days of an eligible discharge.
+
+## SQL in action
+
+Screenshots of four of the analysis queries with the result each one returns (code from [`sql/03_analysis.sql`](sql/03_analysis.sql), output from [`sql/results/`](sql/results/)).
+
+**Q03 - Which departments have the highest no-show rate, and how far above the hospital rate?**
+
+![Q03 SQL query and result](images/sql_q03_noshow_by_department.png)
+
+**Q08 - Does the reminder effect hold within each lead-time band? (controls for lead time)**
+
+![Q08 SQL query and result](images/sql_q08_reminder_by_lead_time.png)
+
+**Q13 - Monthly volume with a 3-month moving average and same-month-last-year comparison**
+
+![Q13 SQL query and result](images/sql_q13_monthly_volume.png)
+
+**Q15 - Slot utilization vs capacity by department (target 85%)**
+
+![Q15 SQL query and result](images/sql_q15_utilization_by_department.png)
 
 ## Sample SQL
 
