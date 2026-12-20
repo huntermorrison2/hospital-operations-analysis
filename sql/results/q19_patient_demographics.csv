@@ -1,0 +1,25 @@
+measure,category,patients,share,avg_age
+Patients seen,All,12693,,47.6
+Sex,F,7082,0.557945,47.8
+Sex,M,5548,0.437091,47.3
+Sex,Unknown,63,0.004963,49.7
+Insurance type,Commercial,5752,0.453163,38.8
+Insurance type,Medicaid,2442,0.19239,35.4
+Insurance type,Medicare,3221,0.253762,73.7
+Insurance type,Other,556,0.043804,50.8
+Insurance type,Self-pay,645,0.050815,39.0
+Insurance type,Unknown,77,0.006066,43.7
+Preferred language,Arabic,160,0.012605,48.1
+Preferred language,English,10468,0.824707,47.5
+Preferred language,Haitian Creole,164,0.012921,48.4
+Preferred language,Polish,141,0.011108,50.5
+Preferred language,Spanish,1368,0.107776,47.2
+Preferred language,Unknown,246,0.019381,47.5
+Preferred language,Vietnamese,146,0.011502,48.1
+Distance band,15-29 mi,2419,0.190577,46.9
+Distance band,30+ mi,1945,0.153234,48.1
+Distance band,5-14 mi,3351,0.264004,47.8
+Distance band,Under 5 mi,4827,0.380288,47.5
+Distance band,Unknown,151,0.011896,49.5
+Patient status,Established,9003,0.709289,47.7
+Patient status,New,3690,0.290711,47.2

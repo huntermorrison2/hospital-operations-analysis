@@ -1,0 +1,5 @@
+provider_label,credential,appointments,clinic_cancellations,clinic_cancel_rate,share_of_dept_cancellations
+ORTH-02,MD,839,118,0.140644,0.378205
+ORTH-01,MD,863,96,0.11124,0.307692
+ORTH-04,DO,1470,62,0.042177,0.198718
+ORTH-03,PA,1391,36,0.025881,0.115385

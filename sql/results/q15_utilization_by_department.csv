@@ -1,0 +1,11 @@
+department_name,daily_slot_capacity,capacity_slots,appointments_booked,completed_visits,utilization,gap_to_85pct_target
+Imaging,9,4392,4581,3543,0.806694,0.043306
+Physical Therapy,10,4880,5060,3568,0.731148,0.118852
+Cardiology,8,3904,4074,2854,0.731045,0.118955
+Primary Care,22,10736,11184,7787,0.725317,0.124683
+Pediatrics,10,4880,5184,3515,0.720287,0.129713
+Dermatology,7,3416,3525,2413,0.706382,0.143618
+Gastroenterology,6,2928,3030,2056,0.702186,0.147814
+Orthopedics,9,4392,4582,3048,0.693989,0.156011
+OB/GYN,8,3904,4053,2657,0.680584,0.169416
+Behavioral Health,10,4880,5038,2966,0.607787,0.242213

@@ -1,0 +1,9 @@
+service_line,index_stays,readmissions,readmit_rate
+Cardiology,667,140,0.209895
+Pulmonary,491,93,0.189409
+General Surgery,397,44,0.110831
+Medicine,1216,131,0.10773
+Neurology,157,16,0.101911
+Behavioral Health,251,22,0.087649
+Orthopedic Surgery,315,13,0.04127
+Obstetrics,367,8,0.021798

@@ -1,0 +1,11 @@
+department_name,appointments,clinic_cancellations,clinic_cancel_rate
+Orthopedics,4582,313,0.068311
+Cardiology,4074,122,0.029946
+Gastroenterology,3030,82,0.027063
+OB/GYN,4053,95,0.023439
+Primary Care,11184,205,0.01833
+Behavioral Health,5038,91,0.018063
+Pediatrics,5184,84,0.016204
+Dermatology,3525,55,0.015603
+Physical Therapy,5060,75,0.014822
+Imaging,4581,67,0.014626

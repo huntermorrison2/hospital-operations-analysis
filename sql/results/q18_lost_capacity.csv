@@ -1,0 +1,12 @@
+department_name,assumed_visit_value_usd,no_shows,late_cancels,noshow_value_usd,late_cancel_value_usd,noshow_value_annualized_usd
+All departments,,7693,2066,1487780.0,409890.0,776233.0
+Primary Care,165.0,1698,423,280170.0,69795.0,146176.0
+Behavioral Health,150.0,1207,274,181050.0,41100.0,94461.0
+OB/GYN,210.0,739,140,155190.0,29400.0,80969.0
+Orthopedics,260.0,580,146,150800.0,37960.0,78678.0
+Cardiology,285.0,496,159,141360.0,45315.0,73753.0
+Imaging,320.0,439,174,140480.0,55680.0,73294.0
+Pediatrics,150.0,858,212,128700.0,31800.0,67148.0
+Gastroenterology,300.0,425,122,127500.0,36600.0,66522.0
+Physical Therapy,120.0,788,240,94560.0,28800.0,49336.0
+Dermatology,190.0,463,176,87970.0,33440.0,45897.0

@@ -1,0 +1,7 @@
+status,appointments,share
+Completed,34407,0.683886
+No-show,7693,0.152909
+Patient cancelled,3171,0.063028
+Late cancel,2066,0.041065
+Rescheduled,1785,0.035479
+Clinic cancelled,1189,0.023633

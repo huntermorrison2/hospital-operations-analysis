@@ -1,0 +1,18 @@
+check_name,issue_rows,expectation,status
+Duplicate appointment_id,0,must be 0,PASS
+Appointments with no matching patient,0,must be 0,PASS
+Appointments with unknown department,0,must be 0,PASS
+Provider assigned to a different department than the appointment,0,must be 0,PASS
+Appointments outside 2025-01-01..2026-11-30,0,must be 0,PASS
+Negative lead time,0,must be 0,PASS
+Status outside the six final outcomes,0,must be 0,PASS
+Appointments on a weekend (clinics closed),0,must be 0,PASS
+Lead time NULL (booked_at was after scheduled_at in source),45,informational,INFO
+Provider NULL (missing in source),189,informational,INFO
+Patients with age outside 0-110,0,must be 0,PASS
+Patients with unknown birth year (impossible value removed),9,informational,INFO
+Duplicate admission_id,0,must be 0,PASS
+Negative length of stay,0,must be 0,PASS
+LOS does not equal discharge - admit,0,must be 0,PASS
+Overlapping inpatient stays for the same patient,10,informational,INFO
+Stays excluded from LOS (invalid dates or still in house),31,informational,INFO

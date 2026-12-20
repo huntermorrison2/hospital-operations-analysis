@@ -1,0 +1,6 @@
+discharge_disposition,index_stays,readmissions,readmit_rate
+Left AMA,115,31,0.269565
+SNF,514,104,0.202335
+Home Health,587,77,0.131175
+Home,2468,236,0.095624
+Rehab,156,14,0.089744

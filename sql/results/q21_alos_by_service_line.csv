@@ -1,0 +1,9 @@
+service_line,discharges,alos_days,median_los_days,p90_los_days,max_los_days,patient_days
+Behavioral Health,273,7.98,7,14,39,2179
+Pulmonary,543,5.05,4,9,29,2741
+Neurology,168,4.6,4,8,21,773
+Medicine,1344,4.47,4,8,38,6008
+General Surgery,434,4.38,3,8,44,1903
+Cardiology,755,3.85,3,6,17,2907
+Orthopedic Surgery,341,2.7,2,4,18,919
+Obstetrics,385,2.45,2,3,13,942

@@ -1,0 +1,6 @@
+insurance_type,patients,held,no_shows,no_show_rate
+Self-pay,780,2631,676,0.256937
+Medicaid,2870,8354,1936,0.231745
+Commercial,6555,19970,3372,0.168853
+Other,619,1998,316,0.158158
+Medicare,3554,10939,1347,0.123137

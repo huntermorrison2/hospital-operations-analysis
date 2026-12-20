@@ -1,0 +1,2 @@
+appointments_scheduled,completed_visits,held_appointments,no_shows,no_show_rate,unique_patients,unique_patients_seen,visits_per_patient_seen,first_date,last_date,clinic_days
+50311,34407,44166,7693,0.174184,14466,12693,2.71,2025-01-02,2026-11-30,488
