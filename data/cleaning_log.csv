@@ -1,0 +1,45 @@
+table,rule,rows_affected
+departments,Loaded reference table (no issues found),0
+patients,Raw rows read,15393
+patients,Removed exact duplicate rows,140
+patients,Removed test/dummy patient records (patient_id starts with TEST),4
+patients,Set birth_year to NULL where impossible (future year or age > 110),9
+patients,"Standardized sex codes (Female/f -> F, Male/m -> M)",453
+patients,Sex unknown/not recorded -> 'Unknown',77
+patients,"Missing zip code -> area 'Unknown', distance band 'Unknown'",188
+patients,"Standardized payer aliases (e.g. ' bcbs ', 'Blue Cross Blue Shield' -> BCBS; 'UHC' -> UnitedHealthcare)",3007
+patients,Missing payer -> 'Unknown',90
+patients,"Standardized language codes (ENG -> English, es -> Spanish, upper-case -> title case)",482
+patients,Missing preferred language -> 'Unknown',287
+patients,Converted registration_date from M/D/YYYY or DD-Mon-YYYY to ISO YYYY-MM-DD,2720
+patients,Duplicate patient_id after cleaning (should be 0),0
+patients,Clean rows written,15249
+appointments,Raw rows read (2025 + 2026 exports),53269
+appointments,Removed exact duplicate rows,560
+appointments,"Standardized department names (aliases, casing, whitespace; e.g. 'Cardio', ' pediatrics' -> canonical)",10868
+appointments,"Standardized appointment status labels (e.g. 'No Show', 'noshow', 'Checked Out')",7964
+appointments,Standardized reminder labels (Text/Text Message -> SMS; Phone/IVR Call -> Call; N/A -> None),7767
+appointments,Standardized appointment type labels (FU/Follow Up -> Follow-up; New Patient -> New),7925
+appointments,"Converted non-ISO datetimes (MM/DD/YYYY hh:mm AM/PM, ISO 'T' format) to YYYY-MM-DD HH:MM",21051
+appointments,Removed stale 'Scheduled' snapshot rows superseded by a final status for the same appointment_id,420
+appointments,"Removed near-duplicate rows (same appointment_id, differing only in casing/whitespace)",190
+appointments,Removed appointments booked for test patients,30
+appointments,Removed future appointments scheduled after the 2026-11-30 as-of date (status 'Scheduled'),1758
+appointments,Removed past-dated appointments with no final status (unresolved 'Scheduled'),0
+appointments,"Appointments whose patient_id is missing from the patient master (kept, flagged)",0
+appointments,booked_at later than scheduled_at (impossible) -> booked_at and lead_time_days set to NULL,45
+appointments,Missing provider_id left NULL (excluded from provider-level analysis only),189
+appointments,Missing reminder type -> 'Unknown' (excluded from reminder comparisons),939
+appointments,Missing appointment type -> 'Unknown',202
+appointments,Clean rows written (appointments_2025.csv + appointments_2026.csv),50311
+admissions,Raw rows read,4319
+admissions,Removed exact duplicate rows,45
+admissions,"Converted non-ISO dates (M/D/YYYY, DD-Mon-YYYY) to ISO",1529
+admissions,Standardized admit source (Emergency/ED -> ER; Scheduled -> Elective; Xfer -> Transfer),638
+admissions,"Standardized service line names (e.g. Cardiac -> Cardiology, Psych -> Behavioral Health)",683
+admissions,"Standardized discharge disposition (e.g. HHA -> Home Health, Deceased -> Expired)",653
+admissions,Missing discharge disposition on a discharged stay -> 'Unknown',23
+admissions,"Discharge date before admit date (impossible) -> discharge set NULL, excluded from LOS/readmission",4
+admissions,"Still in house at extract (no discharge date) - kept for volume, excluded from LOS",27
+admissions,Admissions whose patient_id is missing from patient master,0
+admissions,Clean rows written,4274
